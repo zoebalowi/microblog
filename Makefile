@@ -115,6 +115,12 @@ validate-ci:
 bandit:
 	@bandit -r app
 
+# target: trivy                        - Scan production Docker image with Trivy
+.PHONY: trivy
+trivy:
+	@docker compose build prod
+	@docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.75.0 image --scanners vuln,secret,misconfig --no-progress --severity HIGH,CRITICAL --exit-code 1 microblog-prod:latest
+
 # target: test-integration             - Run tests in tests/integration with coverage.py
 .PHONY: test-integration
 test-integration: clean
