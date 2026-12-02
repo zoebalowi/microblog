@@ -110,7 +110,10 @@ validate-docker:
 validate-ci:
 	@circleci config validate
 
-
+# target: bandit                       - Run Bandit security analysis
+.PHONY: bandit
+bandit:
+	@bandit -r app
 
 # target: test-integration             - Run tests in tests/integration with coverage.py
 .PHONY: test-integration
