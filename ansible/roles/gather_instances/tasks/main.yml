@@ -23,6 +23,7 @@
         # the keys below are dynamic and can have any name and value. A way to add data to the host which can be read later
         iname: "{{ item.name[0:-3] }}"
         itype: "{{ item.tags.Type }}"
+        ansible_user: "{{ server_user }}"
     with_items: "{{ az_facts.vms }}"
     when: item.tags.PublicIP is defined and item.power_state == "running"
 
@@ -34,5 +35,6 @@
         name: "{{ item.tags.PublicIP }}"
         groups:
         - "{{ group_prefix }}database"
+        ansible_user: "{{ server_user }}"
     with_items: "{{ az_facts.vms }}"
     when: item.tags.PublicIP is defined and item.power_state == "running" and item.tags.Type == "loadbalancer"

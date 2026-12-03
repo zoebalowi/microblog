@@ -1,13 +1,35 @@
 """
 Contains routes used for authenticating User
 """
+from urllib.parse import urljoin, urlparse, urlunparse
 from flask import render_template, redirect, url_for, flash, request, current_app
-from werkzeug.urls import url_parse
 from flask_login import login_user, logout_user, current_user
 from app import db
 from app.auth import bp
 from app.auth.forms import LoginForm, RegistrationForm
 from app.models import User
+
+
+def _safe_next_url(target):
+    """
+    Checks that the next URL points to the same host.
+    """
+    if not target or '\\' in target or any(ord(char) < 32 for char in target):
+        return None
+
+    base_url = urlparse(request.host_url)
+    next_url = urlparse(urljoin(request.host_url, target))
+
+    if next_url.scheme not in {'http', 'https'}:
+        return None
+
+    if next_url.netloc.lower() != base_url.netloc.lower():
+        return None
+
+    if next_url.path.startswith('//'):
+        return None
+
+    return urlunparse(('', '', next_url.path or '/', '', next_url.query, next_url.fragment))
 
 
 
@@ -48,8 +70,8 @@ def login():
             flash('Invalid username or password')
             return redirect(url_for('auth.login'))
         login_user(user, remember=form.remember_me.data)
-        next_page = request.args.get('next')
-        if not next_page or url_parse(next_page).netloc != '': # if next argument sent. From @login_required
+        next_page = _safe_next_url(request.args.get('next'))
+        if next_page is None:
             next_page = url_for('main.index')
         current_app.logger.debug(f"Next from login {next_page}")
         return redirect(next_page)

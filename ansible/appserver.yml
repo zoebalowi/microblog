@@ -61,5 +61,15 @@
         published_ports:
           - "8000:5000"
         env:
-          DATABASE_URL: "mysql+pymysql://{{ mysql_user }}:{{ mysql_password }}@{{ domain_name }}/{{ mysql_database }}"
+          DATABASE_URL: "mysql+pymysql://{{ mysql_user }}:{{ mysql_password }}@{{ groups['database'][0] }}/{{ mysql_database }}"
           SECRET_KEY: "{{ microblog_secret_key }}"
+    - name: Check version
+      ansible.builtin.uri:
+        url: http://localhost:8000/version
+        method: GET
+        status_code: 200
+      register: version_check
+      retries: 10
+      delay: 5
+      until: version_check.status == 200
+      changed_when: false

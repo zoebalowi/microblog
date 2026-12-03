@@ -7,3 +7,10 @@
         - azure.azcollection
     roles:
         - gather_instances
+
+-   name: Test SSH connection to all servers
+    hosts: appserver:loadbalancer
+    gather_facts: false
+    tasks:
+        - name: Ping servers
+          ansible.builtin.ping:
