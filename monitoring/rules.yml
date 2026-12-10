@@ -1,13 +1,42 @@
 groups:
   - name: microblog
     rules:
-      # Fires when the app has answered with a 5xx status during the last minute.
-      # "increase()" is not used since it needs two samples and the counter
-      # for 5xx does not exist until the first error.
       - alert: MicroblogServerErrors
-        expr: sum(flask_http_request_total{status=~"5.."}) - (sum(flask_http_request_total{status=~"5.."} offset 1m) or vector(0)) > 0
+        expr: sum(flask_http_request_total{job="microblog", status=~"5.."}) - (sum(flask_http_request_total{job="microblog", status=~"5.."} offset 1m) or vector(0)) > 0
         for: 0s
         labels:
           severity: critical
         annotations:
-          summary: "Microblog answered with a 5xx status"
+          summary: "Microblog returned a 5xx response"
+          description: "A new HTTP 5xx response was observed in the last minute."
+      - alert: MicroblogUnavailable
+        expr: up{job="microblog"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape Microblog"
+          description: "The Microblog /metrics endpoint has been unavailable for at least one minute."
+      - alert: MicroblogHighErrorRate
+        expr: |
+          (
+            sum(rate(flask_http_request_total{job="microblog", status=~"5.."}[5m]))
+            /
+            sum(rate(flask_http_request_total{job="microblog"}[5m]))
+          ) > 0.05
+          and
+          sum(rate(flask_http_request_total{job="microblog"}[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Microblog has an elevated 5xx error rate"
+          description: "More than 5% of requests have returned 5xx responses for two minutes."
+      - alert: MicroblogHighLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket{job="microblog"}[5m]))) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Microblog response latency is high"
+          description: "The p95 response latency has exceeded 1.5 seconds for five minutes."

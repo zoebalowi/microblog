@@ -3,6 +3,7 @@ Fixtures for tests
 """
 # pylint: disable=redefined-outer-name
 import pytest
+
 from app import create_app, db
 from app.config import TestConfig
 

@@ -1,5 +1,4 @@
 services:
-
   mysql:
     image: mysql:8.0
     command: --default-authentication-plugin=mysql_native_password
@@ -31,6 +30,7 @@ services:
     environment:
       SECRET_KEY: my-secret-key
       PYTHONDONTWRITEBYTECODE: 1
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
     volumes:
       - ./app:/home/microblog/app
       - ./tests:/home/microblog/tests

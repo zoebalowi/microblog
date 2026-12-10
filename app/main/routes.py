@@ -1,7 +1,7 @@
 """
 Contains routes for main purpose of app
 """
-from flask import render_template, flash, redirect, url_for, request, current_app
+from flask import abort, render_template, flash, redirect, url_for, request, current_app
 from flask_login import current_user, login_required
 from app import db
 from app.main.forms import EditProfileForm, PostForm
@@ -62,6 +62,16 @@ def version():
     """
     app_version = current_app.config['VERSION']
     return render_template('version.html', title='Version', version=app_version)
+
+
+@bp.route('/test', methods=['GET'])
+def monitoring_test_error():
+    """
+    Trigger a controlled server error for monitoring demonstrations.
+    """
+    if not current_app.config['ENABLE_ERROR_TEST_ENDPOINT']:
+        abort(404)
+    raise RuntimeError('Intentional monitoring test error')
 
 
 
