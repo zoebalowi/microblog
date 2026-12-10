@@ -1,26 +1,64 @@
-# Adds the monitoring stack to the project's docker-compose.yml. Start with:
-#   docker compose -f docker-compose.yml -f monitoring/docker-compose.yml up -d --build prod prometheus alertmanager grafana
-# Paths are relative to the first file, docker-compose.yml in the root of the repo.
+# Paths are relative to the first Compose file, docker-compose.yml in the repository root.
 services:
+  node-exporter:
+    image: prom/node-exporter:v1.2.2
+    container_name: node-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.rootfs=/rootfs'
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc|run/user|mnt/wsl/docker-desktop-bind-mounts)($$|/)'
+    ports:
+      - "9100:9100"
+    networks:
+      - monitor
+
+  prod:
+    environment:
+      ENABLE_ERROR_TEST_ENDPOINT: "true"
+    networks:
+      - default
+      - monitor
+
   prometheus:
     image: prom/prometheus:v3.15.0
+    restart: unless-stopped
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--storage.tsdb.retention.time=24h"
+      - "--web.enable-lifecycle"
     ports:
       - "9090:9090"
     depends_on:
       - prod
+      - node-exporter
+    networks:
+      - monitor
 
   alertmanager:
     image: prom/alertmanager:v0.34.1
+    restart: unless-stopped
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     ports:
       - "9093:9093"
+    networks:
+      - monitor
 
   grafana:
     image: grafana/grafana:13.2.3
+    restart: unless-stopped
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
@@ -28,6 +66,11 @@ services:
       - "3000:3000"
     depends_on:
       - prometheus
+    networks:
+      - monitor
 
 volumes:
   grafana-data:
+
+networks:
+  monitor:
